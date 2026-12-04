@@ -23,3 +23,10 @@ CREATE TABLE follows (
     PRIMARY KEY (follower_id, following_id),
     CHECK (follower_id != following_id)
 );
+
+CREATE TABLE likes (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tweet_id INTEGER NOT NULL REFERENCES tweets(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY(user_id, tweet_id)
+);
