@@ -1,5 +1,7 @@
 import { Router } from "express";
+import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
+import { findByUsername } from "../models/user.ts";
 
 const router = Router();
 
@@ -12,23 +14,44 @@ type SignBody = {
 
 router.post("/signup", async (req, res) => {
     const { username, email, password, display_name } = req.body as SignBody;
-        if(!username || typeof username !== "string" || !email || typeof email !== "string" || !password || typeof password !== "string" || !display_name || typeof display_name !== "string"){
+    if(!username || typeof username !== "string" || !email || typeof email !== "string" || !password || typeof password !== "string" || !display_name || typeof display_name !== "string"){
         return res.status(400).json({ message: "All fields are required" });
-    }
-    else if(typeof password !== "string" || password.length < 8){
+    }    
+    if(typeof password !== "string" || password.length < 8){
         return res.status(400).json({ message: "password need to have atleast 8 characters" });
     }
-    else{
-        const passwordHash = await Bun.password.hash(password);
-        const newUser = await createUser(username, email, passwordHash, display_name);
-        return res.status(201).json({ message: "User created", user: newUser });
+    const existingUser = await findByUsername(username);
+    if (existingUser){
+        return res.status(409).json({ message: "Username already exist" });
     }
+    const passwordHash = await Bun.password.hash(password);
+    const newUser = await createUser(username, email, passwordHash, display_name);
+    return res.status(201).json({ message: "User created", user: newUser });
 });
 
-router.post("/login", (req, res) => {
-    res.json({
-        message: "login done"
-    });
+router.post("/login", async (req, res) => {
+    type LoginBody = {
+        username: string;
+        password: string;
+    }
+    const {username, password} = req.body as LoginBody;
+    if(typeof username !== "string" || !username || typeof password !== "string" || !password){
+        return res.status(400).json({ message: "Username and password are required" });
+    }
+    const user = await findByUsername(username);
+    if(!user){
+        return res.status(401).json({ message: "Invalid username" });
+    }
+    const isPasswordValid = await Bun.password.verify(password, user.password_hash);
+    if(!isPasswordValid){
+        return res.status(401).json({ message: "Invalid password" });
+    };
+    const secret = process.env.JWT_SECRET;
+    if (!secret){
+        return res.status(500).json({ message: "Server problem" });
+    }
+    const token = jwt.sign({id: user.id}, secret, {expiresIn: "1d"});
+    return res.status(200).json({ message: "Login successfull", token });
 });
 
 export default router;
