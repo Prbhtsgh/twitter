@@ -12,4 +12,16 @@ export const createUser = async (
         RETURNING id, username, email, display_name, bio, created_at`,
         [username, email, paswordHash, displayName]
     );
+};
+
+export const findByUsername = async (
+    username: string
+) => {
+    const result = await pool.query(
+        `SELECT id, username, email, display_name, password_hash
+        FROM users
+        WHERE username = $1`,
+        [username]
+    );
+    return result.rows[0];
 }
