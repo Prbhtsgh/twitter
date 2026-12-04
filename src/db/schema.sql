@@ -7,3 +7,11 @@ CREATE TABLE users (
     bio TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE tweets (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content VARCHAR(280) NOT NULL CHECK (length(trim(content)) > 0),
+    parent_tweet_id INTEGER REFERENCES tweets(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
