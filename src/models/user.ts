@@ -37,3 +37,19 @@ export const findPublicProfile = async (
     );
     return result.rows[0];
 };
+
+export const updateProfile = async (
+    userId: number,
+    displayName: string | null,
+    bio: string | null
+) => {
+    const result = await pool.query(
+        `UPDATE users
+        SET display_name = COALESCE($1, display_name)
+        bio = COALESCE($2, bio)
+        WHERE id = $3
+        RETURNING id, username, display_name, bio, created_at`,
+        [displayName, bio, userId]
+    );
+    return result.rows[0];
+}
