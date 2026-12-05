@@ -2,7 +2,7 @@ import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
 import {findPublicProfile, updateProfile} from "../models/user.ts";
 import {findTweetsByUserId} from "../models/tweet.ts";
-import { findFollowers, findFollowing } from "../models/follow.ts";
+import { findFollow, findFollowers, findFollowing, createFollow, deleteFollow } from "../models/follow.ts";
 
 const router = Router();
 
@@ -80,6 +80,39 @@ router.patch("/me", verifyJWT, async(req, res) => {
 
 router.post("/:username/follow", verifyJWT, async(req, res) => {
     const {username} = req.params;
+    if(typeof username !== "string"){
+        return res.status(400).json({message: "Invalid username"});
+    }
+    const user = await findPublicProfile(username);
+    if(!user){
+        return res.status(404).json({message: "User not found"});
+    }
+    if(user.id === res.locals.userId){
+        return res.status(400).json({message: "You can't follow yourself"});
+    }
+    const alreadyFollows = await findFollow(res.locals.userId, user.id);
+    if(alreadyFollows){
+        return res.status(409).json({message: "Already following"});
+    }
+    const followed = await createFollow(res.locals.userId, user.id);
+    return res.status(201).json({message: "Followed", follow: followed});
+});
+
+router.delete("/:username/follow", verifyJWT, async (req, res) => {
+    const {username} = req.params;
+    if(typeof username !== "string"){
+        return res.status(400).json({message: "Invalid username"});
+    }
+    const user = await findPublicProfile(username);
+    if(!user){
+        return res.status(404).json({message: "User not found"});
+    }
+    const follows = await findFollow(res.locals.userId, user.id);
+    if(!follows){
+        return res.status(404).json({message: "Follow not found"});
+    }
+    await deleteFollow(res.locals.userId, user.id);
+    return res.status(204).send();
 })
 
 export default router;
