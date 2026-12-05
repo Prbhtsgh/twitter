@@ -78,4 +78,8 @@ router.patch("/me", verifyJWT, async(req, res) => {
     return res.status(200).json({user});
 });
 
+router.post("/:username/follow", verifyJWT, async(req, res) => {
+    const {username} = req.params;
+})
+
 export default router;
