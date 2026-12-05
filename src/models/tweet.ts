@@ -48,4 +48,17 @@ export const deleteTweetById = async (
         [tweetId]
     );
     return result.rowCount;
-}
+};
+
+export const findTweetsByUserId = async (
+    userId: number
+) => {
+    const result = await pool.query(
+        `SELECT id, user_id, content, parent_tweet_id, created_at
+        FROM tweets
+        WHERE user_id = $1
+        ORDER BY created_at DESC`,
+        [userId]
+    );
+    return result.rows;
+};
