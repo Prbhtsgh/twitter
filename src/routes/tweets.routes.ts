@@ -1,6 +1,6 @@
 import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
-import {createTweet, findRepliesByTweetId} from "../models/tweet.ts"
+import {createTweet, deleteTweetById, findRepliesByTweetId} from "../models/tweet.ts"
 import { findTweetById } from "../models/tweet.ts";
 
 const router = Router();
@@ -53,6 +53,23 @@ router.get("/:id/replies", async (req, res) => {
     }
     const replies: Tweet[] = await findRepliesByTweetId(tweetId);
     return res.status(200).json({replies});
-})
+});
+
+router.delete("/:id", verifyJWT,  async(req, res) => {
+    const {id} = req.params;
+    const tweetId = Number(id);
+    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+        return res.status(400).json({message: "Invalid tweet id"});
+    }
+    const tweet = await findTweetById(tweetId);
+    if(!tweet){
+        return res.status(404).json({ message: "Tweet not found" });
+    }
+    if(tweet.user_id !== res.locals.userId){
+        return res.status(403).json({message: "You can only delete your own tweets"});
+    }
+    await deleteTweetById(tweetId);
+    return res.status(204).send();
+});
 
 export default router;

@@ -37,4 +37,15 @@ export const findRepliesByTweetId = async (
         [tweetId]
     );
     return result.rows;
+};
+
+export const deleteTweetById = async (
+    tweetId: number
+) => {
+    const result = await pool.query(
+        `DELETE FROM tweets
+        WHERE id = $1`,
+        [tweetId]
+    );
+    return result.rowCount;
 }
