@@ -24,4 +24,16 @@ export const createLike = async(
         [userId, tweetId]
     );
     return result.rows[0];
-}
+};
+
+export const deleteLike = async (
+    userId: number,
+    tweetId: number
+) => {
+    const result = await pool.query(
+        `DELETE FROM likes
+        WHERE user_id = $1 AND tweet_id = $2`,
+        [userId, tweetId]
+    );
+    return result.rowCount;
+};

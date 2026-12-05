@@ -1,7 +1,7 @@
 import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
 import {createTweet, deleteTweetById, findRepliesByTweetId, findTweetById} from "../models/tweet.ts"
-import { findLike, createLike } from "../models/like.ts";
+import { findLike, createLike, deleteLike } from "../models/like.ts";
 
 const router = Router();
 
@@ -88,6 +88,19 @@ router.post("/:id/like", verifyJWT, async (req, res) => {
     }
     const newLike = await createLike(res.locals.userId, tweetId);
     return res.status(201).json({message: "Tweet liked", liked: newLike});
+});
+
+router.delete("/:id/like", verifyJWT, async (req, res) => {
+    const {id} = req.params;
+    const tweetId = Number(id);
+    if(!Number.isInteger(tweetId) || tweetId <= 0){
+        return res.status(400).json({message: "Invalid tweet id"});
+    }
+    const deleted = await deleteLike(res.locals.userId, tweetId);
+    if(!deleted){
+        return res.status(404).json({message: "Like not found"});
+    }
+    return res.status(204).send();
 });
 
 export default router;
