@@ -1,8 +1,17 @@
 import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
-import {createTweet} from "../models/tweet.ts"
+import {createTweet, findRepliesByTweetId} from "../models/tweet.ts"
+import { findTweetById } from "../models/tweet.ts";
 
 const router = Router();
+
+type Tweet = {
+        id: number,
+        user_id: number,
+        content: string,
+        parent_tweet_id: number | null,
+        created_at: Date
+    };
 
 router.post("/", verifyJWT, async (req, res) => {
     const {content, parent_tweet_id} = req.body;
@@ -15,8 +24,35 @@ router.post("/", verifyJWT, async (req, res) => {
     if(parent_tweet_id !== undefined && typeof parent_tweet_id !== "number"){
         return res.status(400).json({message: "parent_tweet_id must be a number"});
     }
-    const tweet = await createTweet(res.locals.userId, content, parent_tweet_id ?? null);
+    const tweet: object = await createTweet(res.locals.userId, content, parent_tweet_id ?? null);
     return res.status(201).json({message: "Tweet posted", tweet});
 });
+
+router.get("/:id", async (req, res) => {
+    const {id} = req.params;
+    const tweetId = Number(id);
+    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+        return res.status(400).json({message: "Invalid tweet id"});
+    }
+    const tweet: object = await findTweetById(tweetId);
+    if(!tweet){
+        return res.status(404).json({ message: "Tweet not found" });
+    }
+    return res.status(200).json({ tweet });
+});
+
+router.get("/:id/replies", async (req, res) => {
+    const {id} = req.params;
+    const tweetId = Number(id);
+    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+        return res.status(400).json({message: "Invalid tweet id"});
+    }
+    const parent: Tweet | undefined = await findTweetById(tweetId);
+    if(!parent){
+        return res.status(404).json({message: "Tweet not found"})
+    }
+    const replies: Tweet[] = await findRepliesByTweetId(tweetId);
+    return res.status(200).json({replies});
+})
 
 export default router;
