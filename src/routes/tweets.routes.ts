@@ -1,7 +1,7 @@
 import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
-import {createTweet, deleteTweetById, findRepliesByTweetId} from "../models/tweet.ts"
-import { findTweetById } from "../models/tweet.ts";
+import {createTweet, deleteTweetById, findRepliesByTweetId, findTweetById} from "../models/tweet.ts"
+import { findLike, createLike } from "../models/like.ts";
 
 const router = Router();
 
@@ -31,7 +31,7 @@ router.post("/", verifyJWT, async (req, res) => {
 router.get("/:id", async (req, res) => {
     const {id} = req.params;
     const tweetId = Number(id);
-    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+    if(!Number.isInteger(tweetId) || tweetId <= 0){
         return res.status(400).json({message: "Invalid tweet id"});
     }
     const tweet: object = await findTweetById(tweetId);
@@ -44,7 +44,7 @@ router.get("/:id", async (req, res) => {
 router.get("/:id/replies", async (req, res) => {
     const {id} = req.params;
     const tweetId = Number(id);
-    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+    if(!Number.isInteger(tweetId) || tweetId <= 0){
         return res.status(400).json({message: "Invalid tweet id"});
     }
     const parent: Tweet | undefined = await findTweetById(tweetId);
@@ -58,7 +58,7 @@ router.get("/:id/replies", async (req, res) => {
 router.delete("/:id", verifyJWT,  async(req, res) => {
     const {id} = req.params;
     const tweetId = Number(id);
-    if(typeof tweetId !== "number" || !Number.isInteger(tweetId) || tweetId <= 0){
+    if(!Number.isInteger(tweetId) || tweetId <= 0){
         return res.status(400).json({message: "Invalid tweet id"});
     }
     const tweet = await findTweetById(tweetId);
@@ -70,6 +70,24 @@ router.delete("/:id", verifyJWT,  async(req, res) => {
     }
     await deleteTweetById(tweetId);
     return res.status(204).send();
+});
+
+router.post("/:id/like", verifyJWT, async (req, res) => {
+    const {id} = req.params;
+    const tweetId = Number(id);
+    if(!Number.isInteger(tweetId) || tweetId <= 0){
+        return res.status(400).json({message: "Invalid tweet id"});
+    }
+    const tweet = await findTweetById(tweetId);
+    if(!tweet){
+        return res.status(404).json({message: "Tweet not found"});
+    }
+    const existingLike = await findLike(res.locals.userId, tweetId);
+    if(existingLike){
+        return res.status(409).json({message: "Already liked"});
+    }
+    const newLike = await createLike(res.locals.userId, tweetId);
+    return res.status(201).json({message: "Tweet liked", liked: newLike});
 });
 
 export default router;
