@@ -45,11 +45,21 @@ export const updateProfile = async (
 ) => {
     const result = await pool.query(
         `UPDATE users
-        SET display_name = COALESCE($1, display_name)
+        SET display_name = COALESCE($1, display_name),
         bio = COALESCE($2, bio)
         WHERE id = $3
         RETURNING id, username, display_name, bio, created_at`,
         [displayName, bio, userId]
     );
     return result.rows[0];
-}
+};
+
+export const findUserById = async(id: number) => {
+    const result = await pool.query(
+        `SELECT id, username, email, display_name, bio, created_at
+        FROM users
+        WHERE id = $1`,
+        [id]
+    );
+    return result.rows[0];
+};

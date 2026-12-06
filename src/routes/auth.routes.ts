@@ -1,7 +1,8 @@
 import { Router } from "express";
+import {verifyJWT} from "../middlewares/auth.middleware.ts";
 import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
-import { findByUsername } from "../models/user.ts";
+import { findByUsername, findUserById } from "../models/user.ts";
 
 const router = Router();
 
@@ -51,7 +52,15 @@ router.post("/login", async (req, res) => {
         return res.status(500).json({ message: "Server problem" });
     }
     const token = jwt.sign({id: user.id}, secret, {expiresIn: "1d"});
-    return res.status(200).json({ message: "Login successfull", token });
+    return res.status(200).json({ message: "Login successful", token });
+});
+
+router.get("/me", verifyJWT, async(req, res) => {
+    const user = await findUserById(res.locals.userId);
+    if(!user){
+        return res.status(404).json({message: "User not found"});
+    }
+    return res.status(200).json({user});
 });
 
 export default router;
