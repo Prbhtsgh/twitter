@@ -62,3 +62,18 @@ export const findTweetsByUserId = async (
     );
     return result.rows;
 };
+
+export const findTimeline = async(userId: number) => {
+    const result = await pool.query(
+        `SELECT tweets.id, tweets.content, tweets.parent_tweet_id, tweets.created_at,
+        users.id AS user_id, users.username, users.display_name
+        FROM tweets
+        JOIN follows ON follows.following_id = tweets.user_id
+        JOIN users ON users.id = tweets.user_id
+        WHERE follows.follower_id = $1
+        ORDER BY tweets.created_at DESC
+        LIMIT 20`,
+        [userId]
+    );
+    return result.rows;
+};
