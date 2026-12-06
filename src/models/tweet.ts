@@ -63,7 +63,7 @@ export const findTweetsByUserId = async (
     return result.rows;
 };
 
-export const findTimeline = async(userId: number) => {
+export const findTimeline = async(userId: number, limit: number, cursor: {createdAt: string; id: number} | null) => {
     const result = await pool.query(
         `SELECT tweets.id, tweets.content, tweets.parent_tweet_id, tweets.created_at,
         users.id AS user_id, users.username, users.display_name
@@ -71,9 +71,11 @@ export const findTimeline = async(userId: number) => {
         JOIN follows ON follows.following_id = tweets.user_id
         JOIN users ON users.id = tweets.user_id
         WHERE follows.follower_id = $1
-        ORDER BY tweets.created_at DESC
-        LIMIT 20`,
-        [userId]
+        AND (
+        $2::timestamptz IS NULL
+        OR (date_trunc('milliseconds', tweets.created_at), tweets.id) < ($2::timestamptz, $3::int))
+        ORDER BY date_trunc('milliseconds', tweets.created_at) DESC, tweets.id DESC LIMIT $4`,
+        [userId, cursor?.createdAt ?? null, cursor?.id ?? null, limit + 1]
     );
     return result.rows;
 };
