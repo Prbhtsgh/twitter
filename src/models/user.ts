@@ -12,6 +12,7 @@ export const createUser = async (
         RETURNING id, username, email, display_name, bio, created_at`,
         [username, email, paswordHash, displayName]
     );
+    return result.rows[0];
 };
 
 export const findByUsername = async (
