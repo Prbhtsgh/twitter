@@ -27,6 +27,18 @@ export const findByUsername = async (
     return result.rows[0];
 };
 
+export const findByEmail = async (
+    email: string
+) => {
+    const result = await pool.query(
+        `SELECT id
+        FROM users
+        WHERE email = $1`,
+        [email]
+    );
+    return result.rows[0];
+}
+
 export const findPublicProfile = async (
     username: string
 ) => {

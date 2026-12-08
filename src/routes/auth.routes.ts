@@ -2,7 +2,7 @@ import { Router } from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
 import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
-import { findByUsername, findUserById } from "../models/user.ts";
+import { findByUsername, findUserById, findByEmail } from "../models/user.ts";
 
 const router = Router();
 
@@ -20,10 +20,17 @@ router.post("/signup", async (req, res) => {
     }    
     if(typeof password !== "string" || password.length < 8){
         return res.status(400).json({ message: "password need to have atleast 8 characters" });
-    }
+    };
+
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingUser = await findByUsername(username);
     if (existingUser){
         return res.status(409).json({ message: "Username already exist" });
+    }
+    const existingEmail = await findByEmail(normalizedEmail);
+    if(existingEmail){
+        return res.status(409).json({message: "Email already registered"});
     }
     const passwordHash = await Bun.password.hash(password);
     const newUser = await createUser(username, email, passwordHash, display_name);
