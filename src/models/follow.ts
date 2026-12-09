@@ -28,6 +28,7 @@ export const createFollow = async (followerId: number, followingId: number) => {
     const result = await pool.query(
         `INSERT INTO follows (follower_id, following_id)
         VALUES ($1, $2)
+        ON CONFLICT (follower_id, following_id) DO NOTHING
         RETURNING follower_id, following_id, created_at`,
         [followerId, followingId]
     );
