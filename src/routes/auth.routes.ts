@@ -4,6 +4,9 @@ import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
 import { findByUsername, findUserById, findByEmail } from "../models/user.ts";
 import { loginIpLimiter, loginUsernameLimiter, signupLimiter } from "../middlewares/rateLimit.middleware.ts";
+import { issueTokens, hashToken } from "../utils/token.ts";
+import { consumeRefreshToken, deleteRefreshToken } from "../models/refreshToken.ts";
+import { isSemicolonClassElement } from "typescript/unstable/ast";
 
 const router = Router();
 
@@ -59,12 +62,21 @@ router.post("/login", loginIpLimiter, loginUsernameLimiter, async (req, res) => 
     if(!isPasswordValid){
         return res.status(401).json({ message: "Invalid password" });
     };
-    const secret = process.env.JWT_SECRET;
-    if (!secret){
-        return res.status(500).json({ message: "Server problem" });
+    const { accessToken, refreshToken } = await issueTokens(user.id);
+    return res.status(200).json({message: "Login successful", accessToken, refreshToken});
+});
+
+router.post("/refresh", async (req, res) => {
+    const {refreshToken} = req.body as {refreshToken?: unknown};
+    if(typeof refreshToken !== "string" || refreshToken === ""){
+        return res.status(400).json({message: "Refresh token is required"});
     }
-    const token = jwt.sign({id: user.id}, secret, {expiresIn: "1d"});
-    return res.status(200).json({ message: "Login successful", token });
+    const stored = await consumeRefreshToken(hashToken(refreshToken));
+    if(!stored || stored.expires_at.getTime() < Date.now()){
+        return res.status(401).json({message: "Invalid or expired refresh token"});
+    }
+    const tokens = await issueTokens(stored.user_id);
+    return res.status(200).json({tokens});
 });
 
 router.get("/me", verifyJWT, async(req, res) => {
@@ -73,6 +85,15 @@ router.get("/me", verifyJWT, async(req, res) => {
         return res.status(404).json({message: "User not found"});
     }
     return res.status(200).json({user});
+});
+
+router.post("/logout", async(req, res) => {
+    const {refreshToken} = req.body as {refreshToken ?: unknown};
+    if(typeof refreshToken !== "string" || refreshToken === ""){
+        return res.status(400).json({message: "Refresh token is required"});
+    }
+    await deleteRefreshToken(hashToken(refreshToken));
+    return res.status(204).send();
 });
 
 export default router;

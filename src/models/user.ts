@@ -78,3 +78,11 @@ export const findUserById = async(id: number) => {
     );
     return result.rows[0];
 };
+
+export const deleteUser = async(id: number) => {
+    const result = await pool.query(
+        `DELETE FROM users WHERE id = $1`,
+        [id]
+    );
+    return result.rowCount;
+}
