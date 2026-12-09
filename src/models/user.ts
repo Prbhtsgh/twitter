@@ -55,15 +55,16 @@ export const findPublicProfile = async (
 export const updateProfile = async (
     userId: number,
     displayName: string | null,
-    bio: string | null
+    bio: string | null,
+    bioProvided: boolean
 ) => {
     const result = await pool.query(
         `UPDATE users
         SET display_name = COALESCE($1, display_name),
-        bio = COALESCE($2, bio)
-        WHERE id = $3
+        bio = CASE WHEN $3 THEN $2 ELSE bio END
+        WHERE id = $4
         RETURNING id, username, display_name, bio, created_at`,
-        [displayName, bio, userId]
+        [displayName, bio, bioProvided, userId]
     );
     return result.rows[0];
 };

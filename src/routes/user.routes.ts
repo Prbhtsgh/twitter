@@ -73,8 +73,10 @@ router.patch("/me", verifyJWT, async(req, res) => {
                 return res.status(400).json({message: "Bio must be at most 160 characters"});
             }
         }
+        const bioProvided = bio !== undefined;;
+        const bioValue = typeof bio === "string" && bio.trim() !== "" ? bio : null;
     
-    const user = await updateProfile(res.locals.userId, display_name ?? null, bio ?? null);
+    const user = await updateProfile(res.locals.userId, display_name ?? null, bioValue, bioProvided);
     return res.status(200).json({user});
 });
 
