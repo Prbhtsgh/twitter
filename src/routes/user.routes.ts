@@ -1,6 +1,6 @@
 import {Router} from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
-import {findPublicProfile, updateProfile} from "../models/user.ts";
+import {findPublicProfile, updateProfile, deleteUser} from "../models/user.ts";
 import {findTweetsByUserId} from "../models/tweet.ts";
 import { findFollow, findFollowers, findFollowing, createFollow, deleteFollow } from "../models/follow.ts";
 
@@ -65,7 +65,7 @@ router.patch("/me", verifyJWT, async(req, res) => {
         }
     }
 
-        if(bio !== undefined){
+        if(bio !== undefined && bio !== null){
             if(typeof bio !== "string"){
                 return res.status(400).json({message: "Bio must be a string"});
             }
@@ -73,11 +73,16 @@ router.patch("/me", verifyJWT, async(req, res) => {
                 return res.status(400).json({message: "Bio must be at most 160 characters"});
             }
         }
-        const bioProvided = bio !== undefined;;
+        const bioProvided = bio !== undefined;
         const bioValue = typeof bio === "string" && bio.trim() !== "" ? bio : null;
     
     const user = await updateProfile(res.locals.userId, display_name ?? null, bioValue, bioProvided);
     return res.status(200).json({user});
+});
+
+router.delete("/me", verifyJWT, async (req, res) => {
+    await deleteUser(res.locals.userId);
+    return res.status(204).send();
 });
 
 router.post("/:username/follow", verifyJWT, async(req, res) => {

@@ -1,12 +1,10 @@
 import { Router } from "express";
 import {verifyJWT} from "../middlewares/auth.middleware.ts";
-import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
 import { findByUsername, findUserById, findByEmail } from "../models/user.ts";
 import { loginIpLimiter, loginUsernameLimiter, signupLimiter } from "../middlewares/rateLimit.middleware.ts";
 import { issueTokens, hashToken } from "../utils/token.ts";
 import { consumeRefreshToken, deleteRefreshToken } from "../models/refreshToken.ts";
-import { isSemicolonClassElement } from "typescript/unstable/ast";
 
 const router = Router();
 
@@ -76,7 +74,7 @@ router.post("/refresh", async (req, res) => {
         return res.status(401).json({message: "Invalid or expired refresh token"});
     }
     const tokens = await issueTokens(stored.user_id);
-    return res.status(200).json({tokens});
+    return res.status(200).json(tokens);
 });
 
 router.get("/me", verifyJWT, async(req, res) => {
