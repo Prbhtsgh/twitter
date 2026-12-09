@@ -30,3 +30,8 @@ CREATE TABLE likes (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY(user_id, tweet_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_tweets_parent_tweet_id ON tweets (parent_tweet_id);
+CREATE INDEX IF NOT EXISTS idx_tweets_user_id_created_at ON tweets (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_follows_following_id ON follows(following_id);
+CREATE INDEX IF NOT EXISTS idx_likes_tweet_id ON likes (tweet_id);
