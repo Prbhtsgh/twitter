@@ -3,6 +3,7 @@ import {verifyJWT} from "../middlewares/auth.middleware.ts";
 import jwt from "jsonwebtoken";
 import { createUser } from "../models/user.ts";
 import { findByUsername, findUserById, findByEmail } from "../models/user.ts";
+import { loginIpLimiter, loginUsernameLimiter, signupLimiter } from "../middlewares/rateLimit.middleware.ts";
 
 const router = Router();
 
@@ -13,7 +14,7 @@ type SignBody = {
     display_name: string;
 };
 
-router.post("/signup", async (req, res) => {
+router.post("/signup", signupLimiter, async (req, res) => {
     const { username, email, password, display_name } = req.body as SignBody;
     if(!username || typeof username !== "string" || !email || typeof email !== "string" || !password || typeof password !== "string" || !display_name || typeof display_name !== "string"){
         return res.status(400).json({ message: "All fields are required" });
@@ -41,7 +42,7 @@ router.post("/signup", async (req, res) => {
     return res.status(201).json({ message: "User created", user: newUser });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", loginIpLimiter, loginUsernameLimiter, async (req, res) => {
     type LoginBody = {
         username: string;
         password: string;
