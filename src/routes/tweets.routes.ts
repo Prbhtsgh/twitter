@@ -13,18 +13,36 @@ type Tweet = {
         created_at: Date
     };
 
+type CreateTweetBody = {
+    content?: unknown;
+    parent_tweet_id?: unknown;
+};
+
 router.post("/", verifyJWT, async (req, res) => {
-    const {content, parent_tweet_id} = req.body;
+    const {content, parent_tweet_id} = req.body as CreateTweetBody;
     if(!content || typeof content !== "string" || content.trim() === ""){
         return res.status(400).json({ message: "Tweet content is required" });
     }
     if(content.length > 280){
         return res.status(400).json({message: "Tweet can have at most 280 characters"});
     }
-    if(parent_tweet_id !== undefined && typeof parent_tweet_id !== "number"){
-        return res.status(400).json({message: "parent_tweet_id must be a number"});
+    let parentId: number | null = null;
+    if(parent_tweet_id !== undefined && parent_tweet_id !== null){
+        if(
+            typeof parent_tweet_id !== "number" ||
+            !Number.isInteger(parent_tweet_id) ||
+            parent_tweet_id <= 0 ||
+            parent_tweet_id > 2500000000
+        ){
+            return res.status(400).json({message: "Invalid parent tweet id"});
+        }
+        const parent = await findTweetById(parent_tweet_id);
+        if(!parent){
+            return res.status(404).json({message: "Parent tweet not found"});
+        }
+        parentId = parent_tweet_id;
     }
-    const tweet: object = await createTweet(res.locals.userId, content, parent_tweet_id ?? null);
+    const tweet: object = await createTweet(res.locals.userId, content, parentId);
     return res.status(201).json({message: "Tweet posted", tweet});
 });
 
