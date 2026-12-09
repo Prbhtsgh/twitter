@@ -9,6 +9,7 @@ export const createUser = async (
     const result = await pool.query(
         `INSERT INTO users (username, email, password_hash, display_name)
         VALUES ($1, $2, $3, $4)
+        ON CONFLICT DO NOTHING
         RETURNING id, username, email, display_name, bio, created_at`,
         [username, email, paswordHash, displayName]
     );

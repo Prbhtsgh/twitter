@@ -90,11 +90,10 @@ router.post("/:username/follow", verifyJWT, async(req, res) => {
     if(user.id === res.locals.userId){
         return res.status(400).json({message: "You can't follow yourself"});
     }
-    const alreadyFollows = await findFollow(res.locals.userId, user.id);
-    if(alreadyFollows){
+    const followed = await createFollow(res.locals.userId, user.id);
+    if(!followed){
         return res.status(409).json({message: "Already following"});
     }
-    const followed = await createFollow(res.locals.userId, user.id);
     return res.status(201).json({message: "Followed", follow: followed});
 });
 

@@ -20,6 +20,7 @@ export const createLike = async(
     const result = await pool.query(
         `INSERT INTO likes (user_id, tweet_id)
         VALUES ($1, $2)
+        ON CONFLICT (user_id, tweet_id) DO NOTHING
         RETURNING user_id, tweet_id`,
         [userId, tweetId]
     );

@@ -33,7 +33,11 @@ router.post("/signup", async (req, res) => {
         return res.status(409).json({message: "Email already registered"});
     }
     const passwordHash = await Bun.password.hash(password);
-    const newUser = await createUser(username, email, passwordHash, display_name);
+    const newUser = await createUser(username, normalizedEmail, passwordHash, display_name);
+    if(!newUser){
+        const usernameTaken = await findByUsername(username);
+        return res.status(409).json({message: usernameTaken? "Username already taken" : "Email already registered",});
+    }
     return res.status(201).json({ message: "User created", user: newUser });
 });
 
