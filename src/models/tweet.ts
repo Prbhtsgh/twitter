@@ -39,16 +39,15 @@ export const findRepliesByTweetId = async (
     return result.rows;
 };
 
-export const deleteTweetById = async (
-    tweetId: number
-) => {
+
+export const deleteOwnTweet = async (tweetId: number, userId: number) => {
     const result = await pool.query(
         `DELETE FROM tweets
-        WHERE id = $1`,
-        [tweetId]
+        WHERE id = $1 AND user_id = $2`,
+        [tweetId, userId]
     );
     return result.rowCount;
-};
+}
 
 export const findTweetsByUserId = async (
     userId: number
