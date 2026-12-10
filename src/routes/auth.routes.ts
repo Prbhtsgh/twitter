@@ -8,23 +8,37 @@ import { consumeRefreshToken, deleteRefreshToken } from "../models/refreshToken.
 
 const router = Router();
 
-type SignBody = {
-    username: string;
-    email: string;
-    password: string;
-    display_name: string;
+type SignupBody = {
+    username?: string;
+    email?: string;
+    password?: string;
+    display_name?: string;
 };
 
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,15}$/;
+
 router.post("/signup", signupLimiter, async (req, res) => {
-    const { username, email, password, display_name } = req.body as SignBody;
+    const { username, email, password, display_name } = req.body as SignupBody;
     if(!username || typeof username !== "string" || !email || typeof email !== "string" || !password || typeof password !== "string" || !display_name || typeof display_name !== "string"){
         return res.status(400).json({ message: "All fields are required" });
-    }    
-    if(typeof password !== "string" || password.length < 8){
+    };
+    if(!USERNAME_REGEX.test(username)){
+        return res.status(400).json({message: "Username must be 3-15 characters, letters, numbers or _",});
+    };    
+    if(password.length < 8){
         return res.status(400).json({ message: "password need to have atleast 8 characters" });
     };
 
     const normalizedEmail = email.trim().toLowerCase();
+
+    if(normalizedEmail === "" || normalizedEmail.length > 254){
+        return res.status(400).json({message: "Email must be 1-254 characters"});
+    };
+
+    const trimmedDisplayName = display_name.trim();
+    if (trimmedDisplayName === "" || trimmedDisplayName.length > 50) {
+        return res.status(400).json({ message: "Display name must be 1–50 characters" });
+    };
 
     const existingUser = await findByUsername(username);
     if (existingUser){
