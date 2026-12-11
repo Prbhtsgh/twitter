@@ -25,7 +25,7 @@ export const loginUsernameLimiter = rateLimit({
 
 export const signupLimiter = rateLimit({
     windowMs: one_hour,
-    limit: 5,
+    limit: 50,
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message: {message: "Too many accounts created, try again later"},
