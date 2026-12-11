@@ -22,36 +22,34 @@ router.post("/signup", signupLimiter, async (req, res) => {
     if(!username || typeof username !== "string" || !email || typeof email !== "string" || !password || typeof password !== "string" || !display_name || typeof display_name !== "string"){
         return res.status(400).json({ message: "All fields are required" });
     };
-    if(!USERNAME_REGEX.test(username)){
+    const cleanUsername = username.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanDisplayName = display_name.trim();
+    if(!USERNAME_REGEX.test(cleanUsername)){
         return res.status(400).json({message: "Username must be 3-15 characters, letters, numbers or _",});
-    };    
-    if(password.length < 8){
-        return res.status(400).json({ message: "password need to have atleast 8 characters" });
     };
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if(normalizedEmail === "" || normalizedEmail.length > 254){
+    if(cleanEmail === "" || cleanEmail.length > 254){
         return res.status(400).json({message: "Email must be 1-254 characters"});
     };
-
-    const trimmedDisplayName = display_name.trim();
-    if (trimmedDisplayName === "" || trimmedDisplayName.length > 50) {
-        return res.status(400).json({ message: "Display name must be 1–50 characters" });
+    if(cleanDisplayName === "" || cleanDisplayName.length > 50){
+        return res.status(400).json({message: "Display name must be 1-50 characters"});
+    }    
+    if(password.length < 8 || password.length > 128){
+        return res.status(400).json({ message: "password must have 8 to 128 characters" });
     };
 
-    const existingUser = await findByUsername(username);
+    const existingUser = await findByUsername(cleanUsername);
     if (existingUser){
-        return res.status(409).json({ message: "Username already exist" });
+        return res.status(409).json({ message: "Username already taken" });
     }
-    const existingEmail = await findByEmail(normalizedEmail);
+    const existingEmail = await findByEmail(cleanEmail);
     if(existingEmail){
         return res.status(409).json({message: "Email already registered"});
     }
     const passwordHash = await Bun.password.hash(password);
-    const newUser = await createUser(username, normalizedEmail, passwordHash, display_name);
+    const newUser = await createUser(cleanUsername, cleanEmail, passwordHash, cleanDisplayName);
     if(!newUser){
-        const usernameTaken = await findByUsername(username);
+        const usernameTaken = await findByUsername(cleanUsername);
         return res.status(409).json({message: usernameTaken? "Username already taken" : "Email already registered",});
     }
     return res.status(201).json({ message: "User created", user: newUser });
